@@ -18,46 +18,17 @@
 </p>
 
 <p align="center">
-  <b>Gdzie postawić stację roweru miejskiego? Gdzie nową ładowarkę? Gdzie miasto najbardziej potrzebuje zieleni?</b><br>
-  HeatFlow łączy <b>mapy GIS</b> z <b>danymi satelitarnymi</b> i odpowiada jedną mapą: im cieplejszy kolor, tym lepsze miejsce.
+  <b>Gdzie postawić stację roweru miejskiego? Gdzie nową ładowarkę? Gdzie zbudować plac zabaw?</b><br>
+  HeatFlow odpowiada na takie pytania mapą: im cieplejszy kolor, tym lepsze miejsce.
 </p>
 
 <p align="center">
   <img src="assets/screenshots/hero-szczecin.png" alt="Mapa całego Szczecina: najlepsze miejsca na nowe stacje roweru miejskiego" width="100%">
 </p>
 
-## Mapa z ziemi i widok z kosmosu
-
-Zwykłe mapy (GIS) wiedzą, **co stoi w mieście** — gdzie są osiedla, szkoły, parki i przystanki. Satelity widzą to, czego na zwykłej mapie nie ma: **jak miasto naprawdę nagrzewa się latem** (w Szczecinie między lasem a gęstą zabudową i betonem to niemal **10 °C różnicy**).
-
-HeatFlow łączy oba światy w jednej analizie, dzięki czemu wskazuje miejsca, których same dane mapowe nie potrafią wykryć.
-
-<p align="center">
-  <img src="assets/gis-satelita-infografika.png" alt="Integracja danych GIS (OpenStreetMap) z obserwacjami satelitarnymi Landsat 8/9 w jednej mapie decyzji HeatFlow" width="100%">
-</p>
-
-<table>
-  <tr>
-    <td width="50%"><img src="assets/screenshots/przyklad-zielen-satelita.png" alt="Gdzie w Szczecinie najbardziej potrzebna jest nowa zieleń – połączenie temperatury powierzchni z satelity Landsat 8/9 oraz danych OpenStreetMap"></td>
-    <td width="50%"><img src="assets/screenshots/przyklad-satelita-punkt.png" alt="Wyjaśnienie wyniku dla miejsca nr 1 na Gumieńcach: 36,1 °C z satelity oraz 985 budynków mieszkalnych i 603 m do parku z danych GIS"></td>
-  </tr>
-  <tr>
-    <td><b>Gdzie najbardziej potrzebna jest nowa zieleń?</b><br>Mapa wskazuje osiedla, w których najwyższa letnia temperatura z satelity nakłada się na gęstą zabudowę, brak parków i bliskość szkół.</td>
-    <td><b>Jedno wyjaśnienie dla każdego punktu</b><br>Kliknięcie w mapę pokazuje obok siebie wynik z kosmosu (<b>36,1 °C</b>) i dane z ulicy (<b>985</b> budynków, <b>603 m</b> do parku, <b>0 m</b> do szkoły).</td>
-  </tr>
-</table>
-
-**Co to daje w praktyce?**
-
-- **Walka z miejskimi wyspami ciepła:** precyzyjnie wskazujesz, gdzie nowe drzewa, parki kieszonkowe, tężnie czy zielone przystanki przyniosą mieszkańcom największą ulgę (*cieplej = wyższy priorytet*).
-- **Komfortowe miejsca na co dzień:** szukasz chłodniejszych lokalizacji na nowy plac zabaw, trasę rekreacyjną czy mieszkanie blisko szkół i komunikacji (*chłodniej = lepiej*).
-- **Decyzje oparte na faktach:** za każdą oceną stoją prawdziwe obserwacje z 58 letnich dni (Landsat 8/9, 2019–2026) połączone z aktualną mapą OpenStreetMap i własnymi plikami użytkownika.
-
-Gotowy scenariusz [`zielen_satelita_szczecin.json`](examples/zielen_satelita_szczecin.json) otworzysz jednym kliknięciem w aplikacji. Szczegóły metodologiczne i weryfikację danych znajdziesz w [opisie warstwy satelitarnej](docs/lst.md).
-
 ## Jak to działa
 
-Wybierasz obszar i ustalasz, co jest ważne — z danych mapowych, własnych plików albo warstwy satelitarnej. HeatFlow ocenia tysiące miejsc naraz i wskazuje 10 najlepszych lokalizacji.
+Wybierasz obszar i ustalasz, co jest ważne. HeatFlow ocenia miejsca na mapie i wskazuje 10 najlepszych lokalizacji.
 
 **Plac zabaw na Pogodnie.** Zwiększamy wagę bliskości parków z 15% do 54%. HeatFlow od razu przelicza mapę i wskazuje nowe najlepsze miejsce.
 
@@ -67,7 +38,7 @@ Wybierasz obszar i ustalasz, co jest ważne — z danych mapowych, własnych pli
 
 [Zobacz instrukcję krok po kroku](docs/instrukcja.md)
 
-## Więcej przykładów
+## Przykłady
 
 <table>
   <tr>
@@ -82,16 +53,36 @@ Wybierasz obszar i ustalasz, co jest ważne — z danych mapowych, własnych pli
 
 Każdy przykład to gotowy scenariusz z [`examples/`](examples/), który otwiera się jednym kliknięciem w aplikacji.
 
+## Dane satelitarne obok mapy GIS
+
+Oprócz obiektów z OpenStreetMap i własnych plików, do analizy można dodać letnią temperaturę powierzchni z satelitów **Landsat 8/9**. Dzięki temu w jednym rankingu łączysz infrastrukturę miasta z tym, gdzie latem naprawdę robi się gorąco — np. żeby wskazać miejsca pod nowe drzewa i skwery albo chłodniejsze lokalizacje pod plac zabaw.
+
+<p align="center">
+  <img src="assets/gis-satelita-infografika.png" alt="Integracja danych GIS (OpenStreetMap) i temperatury powierzchni z satelitów Landsat 8/9 w jednej mapie HeatFlow" width="100%">
+</p>
+
+<table>
+  <tr>
+    <td width="50%"><img src="assets/screenshots/przyklad-zielen-satelita.png" alt="Gdzie w Szczecinie najbardziej potrzebna jest nowa zieleń – połączenie temperatury powierzchni z satelity Landsat 8/9 oraz danych OpenStreetMap"></td>
+    <td width="50%"><img src="assets/screenshots/przyklad-satelita-punkt.png" alt="Wyjaśnienie wyniku dla miejsca nr 1 na Gumieńcach: 36,1 °C z satelity oraz 985 budynków mieszkalnych i 603 m do parku z danych GIS"></td>
+  </tr>
+  <tr>
+    <td><b>Gdzie najbardziej potrzebna jest nowa zieleń?</b><br>Najbardziej nagrzane fragmenty miasta z gęstą zabudową, daleko od parków i blisko szkół.</td>
+    <td><b>Oba źródła w jednym wyjaśnieniu</b><br>Po kliknięciu w mapę widać razem wynik z satelity (<b>36,1 °C</b>) i dane z ulicy (<b>985</b> budynków, <b>603 m</b> do parku).</td>
+  </tr>
+</table>
+
+Gotowy scenariusz: [`zielen_satelita_szczecin.json`](examples/zielen_satelita_szczecin.json) · [opis i ograniczenia warstwy satelitarnej](docs/lst.md).
+
 ## Co jeszcze potrafi
 
-- **Integracja GIS + dane satelitarne:** w jednej analizie łączysz obiekty z OpenStreetMap, własne pliki (GeoJSON / CSV) oraz letnią temperaturę powierzchni z satelitów Landsat 8/9.
 - **Odległość pieszo**, liczona po chodnikach i ścieżkach, albo w linii prostej.
-- **Wyjaśnienie wyniku:** po kliknięciu w dowolny punkt widać, które kryterium podniosło, a które obniżyło ocenę.
-- **Czytelna mapa:** nazwy ulic i osiedli pozostają widoczne nad kolorami oceny, a paletę można zmienić jednym kliknięciem.
-- **Ranking pod ręką:** 10 najlepszych miejsc jest od razu pod legendą, a skalę można przełączyć między wynikiem metody a pozycją w rankingu.
+- **Wyjaśnienie wyniku**: po kliknięciu w mapę widać, które kryterium podniosło, a które obniżyło ocenę.
+- **Czytelna mapa**: nazwy ulic i osiedli są widoczne nad kolorami oceny, a paletę można zmienić jednym kliknięciem.
+- **Ranking pod ręką**: 10 najlepszych miejsc jest od razu pod legendą, a skalę można przełączyć między wynikiem metody a pozycją w rankingu.
 - **Pomijanie terenów** takich jak woda, lasy czy cmentarze.
 - **Eksport** do GeoJSON, CSV i PNG oraz zapis całej analizy do pliku, żeby wrócić do niej później.
-- **Działa lokalnie:** dane Szczecina (OSM + warstwa satelitarna) są na Twoim komputerze, a analiza całego miasta trwa kilka sekund.
+- **Działa lokalnie**: dane Szczecina z OpenStreetMap i warstwa satelitarna są na Twoim komputerze, analiza całego miasta trwa kilka–kilkanaście sekund.
 
 ## Dokumentacja
 
