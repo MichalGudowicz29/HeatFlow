@@ -1,6 +1,7 @@
 """Wiersz poleceń HeatFlow.
 
     heatflow import-region [szczecin]       – lokalne dane OSM (bez Overpass API)
+    heatflow import-lst                     – temperatura powierzchni z Landsata (wymaga heatflow[eo])
     heatflow serve [--port 5000]            – interfejs WWW
     heatflow run scenariusz.json -o wyniki/ – analiza bez interfejsu (GeoJSON + CSV)
 """
@@ -60,6 +61,8 @@ def main(argv=None) -> int:
     imp = sub.add_parser("import-region", help="pobierz i zaimportuj lokalne dane OSM regionu (domyślnie Szczecin)")
     imp.add_argument("region", nargs="?", default="szczecin")
     imp.add_argument("--pbf", help="lokalny plik .osm.pbf zamiast pobierania z Geofabrik")
+    lp = sub.add_parser("import-lst", help="policz letnią temperaturę powierzchni regionu z Landsata 8/9")
+    lp.add_argument("--od-roku", dest="first_year", type=int, default=2019, help="pierwszy rok scen (domyślnie 2019)")
     r = sub.add_parser("run", help="policz scenariusz z pliku JSON")
     r.add_argument("scenario")
     r.add_argument("-o", "--output", default="wyniki")
@@ -76,6 +79,19 @@ def main(argv=None) -> int:
             print(f"Nieznany region {args.region!r}. Dostępne: {', '.join(REGIONS)}", file=sys.stderr)
             return 2
         import_region(args.region, pbf=args.pbf)
+        return 0
+    if args.cmd == "import-lst":
+        from .lst_import import import_lst
+        from .region import active_region
+        region = active_region()
+        if region is None:
+            print("Najpierw zaimportuj region: heatflow import-region", file=sys.stderr)
+            return 2
+        try:
+            import_lst(region, first_year=args.first_year)
+        except RuntimeError as exc:
+            print(f"Błąd: {exc}", file=sys.stderr)
+            return 1
         return 0
     try:
         return _run(args)
