@@ -111,11 +111,13 @@ def test_parse_lst_criterion():
 
 
 # ---------------------------------------------------------------------------- import: wybór scen i siatka
-def _item(day, platform="landsat-9", month=7, cover=1.0, cloud=10.0, crs="EPSG:32633", corner=(276885.0, 6006315.0)):
+def _item(day, platform="landsat-9", month=7, cover=1.0, cloud=10.0, crs="EPSG:32633", corner=(276885.0, 6006315.0),
+          category="T1"):
     import shapely
     b = shapely.box(LON0 - 0.5, LAT0 - 0.5, LON0 + 0.5 * cover, LAT0 + 0.5)
     return SimpleNamespace(datetime=datetime(2024, month, day, 10), geometry=shapely.geometry.mapping(b),
                            properties={"platform": platform, "eo:cloud_cover": cloud, "proj:code": crs,
+                                       "landsat:collection_category": category,
                                        "proj:transform": [30.0, 0.0, corner[0], 0.0, -30.0, corner[1]]})
 
 
@@ -123,11 +125,27 @@ def test_select_scenes():
     import shapely
     from heatflow.lst_import import select_scenes
     boundary = shapely.box(LON0, LAT0, LON0 + 0.02, LAT0 + 0.02)
-    items = [_item(1), _item(1, cloud=5.0), _item(2, platform="landsat-7"), _item(3, month=5),
-             _item(4, cover=-0.9), _item(5), _item(6, crs="EPSG:32634")]
+    items = [_item(1), _item(1, cloud=5.0), _item(1, cloud=1.0, crs="EPSG:32634"),
+             _item(2, platform="landsat-7"), _item(3, month=5), _item(4, cover=-0.9),
+             _item(5, cloud=None), _item(6, crs="EPSG:32634"), _item(7, category="T2", cloud=0.0)]
     got = select_scenes(items, boundary)
-    assert [i.datetime.day for i in got] == [1, 5]                 # 1 dzień = 1 scena, tylko L8/9, lato, całe
-    assert got[0].properties["eo:cloud_cover"] == 5.0               # z dwóch scen dnia ta mniej zachmurzona
+    # 1 dzień = 1 scena, tylko L8/9, lato, Tier 1, całe pokrycie, dominujący CRS (przed deduplikacją dnia)
+    assert [i.datetime.day for i in got] == [1, 5]
+    assert got[0].properties["eo:cloud_cover"] == 5.0               # z dwóch scen dnia w EPSG:32633 ta mniej zachmurzona
+
+
+def test_static_mask_without_water():
+    pytest.importorskip("rasterio")
+    import shapely
+    from heatflow.lst_import import _deps, reference_grid, static_mask
+    boundary = shapely.box(LON0, LAT0, LON0 + 0.02, LAT0 + 0.02)
+    d = _deps()
+    transform, shape, _, tr = reference_grid(boundary, _item(1), d)
+    fake_region = SimpleNamespace(boundary=boundary, layer_geoms=lambda *a, **kw: [])
+    meas = static_mask(fake_region, transform, shape, tr, d)
+    inside = d["rasterize"]([(shapely.transform(boundary, lambda c: np.column_stack(tr.transform(c[:, 0], c[:, 1]))), 1)],
+                            out_shape=shape, transform=transform, fill=0, dtype="uint8").astype(bool)
+    assert np.array_equal(meas, inside)                             # brak wody nie może wycinać pikseli w rogu siatki
 
 
 def test_reference_grid_aligned_to_scene_pixels():
@@ -164,9 +182,9 @@ def test_analysis_with_lst(test_region, fake_overpass):  # noqa: F811
     lon, _ = a.grid.node_lonlat()
     vals = a.matrix[:, 0]
     miss = np.array(a.missing["t"])
-    assert len(miss) and (lon[miss] > LON0 + 0.015).all()              # braki tylko w luce danych
-    assert np.allclose(vals[miss], 30.0)                                # wartość neutralna = poziom regionu
     ok = np.setdiff1d(np.arange(len(lon)), miss)
+    assert len(miss) and (lon[miss] > LON0 + 0.015).all()              # braki tylko w luce danych
+    assert np.allclose(vals[miss], np.median(vals[ok]))                # wartość neutralna = mediana obszaru
     assert np.corrcoef(lon[ok], vals[ok])[0, 1] > 0.99                  # na wschód cieplej
     assert any("bez danych satelitarnych" in w for w in a.warnings)
     res = a.result_json()
@@ -181,3 +199,23 @@ def test_analysis_with_lst(test_region, fake_overpass):  # noqa: F811
     from heatflow.server import create_app
     info = create_app(client=fake_overpass).test_client().get("/api/region").get_json()
     assert info["lst"]["scenes_used"] == 40
+
+
+def test_missing_lst_neutral_in_hot_subarea(test_region, fake_overpass):  # noqa: F811
+    """W gorącym osiedlu (+5..+8 °C) braki nie mogą dostać 30 °C miasta i wygrać rankingu „chłodniej = lepiej”."""
+    cx, _ = TO_UTM.transform(LON0 + 0.01, LAT0 + 0.01)
+    gap_x, _ = TO_UTM.transform(LON0 + 0.016, LAT0)
+    layer = make_layer(lambda X, Y: 6.0 + (X - cx) / 500, measurable=lambda X, Y: X < gap_x)
+    layer.save(test_region.path)
+    a = Analysis(lst_cfg(), client=fake_overpass)
+    a.run()
+    miss = np.array(a.missing["t"])
+    ok = np.setdiff1d(np.arange(a.grid.n_points), miss)
+    vals = a.matrix[:, 0]
+    assert len(miss) and vals[ok].min() > 34.0
+    assert vals[ok].min() <= vals[miss[0]] <= vals[ok].max()
+    assert np.allclose(vals[miss], np.median(vals[ok]))
+    ev_cost = a.evaluate("spotis", {"mode": "equal"}, {"t": "cost"})
+    ev_ben = a.evaluate("spotis", {"mode": "equal"}, {"t": "benefit"})
+    assert min(ev_cost["ranks"][i] for i in miss) > 1
+    assert min(ev_ben["ranks"][i] for i in miss) > 1

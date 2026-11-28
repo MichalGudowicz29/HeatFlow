@@ -285,23 +285,29 @@ class Analysis:
         report(1.0, "Gotowe")
 
     def _lst_values(self, c: Criterion) -> tuple[np.ndarray, dict]:
-        """Temperatura powierzchni [°C] w punktach. Brak danych dostaje typową temperaturę regionu
-        (anomalia 0): MCDA potrzebuje liczby w każdym punkcie, a wartość neutralna nie nagradza
-        ani nie karze punktu za brak pomiaru. Takie punkty są zapisywane w `self.missing`."""
+        """Temperatura powierzchni [°C] w punktach. Brak danych dostaje medianę zmierzonych punktów
+        analizowanego obszaru (albo typową temperaturę regionu, gdy brak jakichkolwiek pomiarów):
+        MCDA normalizuje kolumnę do [min, max] obszaru, więc lokalna mediana nie nagradza ani nie
+        karze punktu za brak pomiaru i nie rozciąga skali. Takie punkty są zapisywane w `self.missing`."""
         lon, lat = self.grid.node_lonlat()
         anomaly, _ = lst.sample(self.lst_layer, lon, lat, self.grid.spacing)
         missing = ~np.isfinite(anomaly)
         self.missing[c.id] = np.nonzero(missing)[0].tolist()
         level = self.lst_layer.level_c
-        vals = level + np.where(missing, 0.0, anomaly)
-        return vals, {"n_missing": int(missing.sum()), "level_c": round(level, 2)}
+        fill_anom = 0.0 if missing.all() else float(np.nanmedian(anomaly))
+        fill_c = level + fill_anom
+        vals = level + np.where(missing, fill_anom, anomaly)
+        return vals, {"n_missing": int(missing.sum()), "level_c": round(level, 2), "fill_c": round(fill_c, 2)}
 
     def _warn_for(self, c: Criterion, st: dict) -> None:
         if c.method == "raster":
             if st["n_missing"]:
+                ref = (f"typową temperaturę regionu {st['level_c']:.1f} °C"
+                       if st["n_missing"] == self.grid.n_points
+                       else f"medianę zmierzonych punktów obszaru {st['fill_c']:.1f} °C")
                 self.warnings.append(
                     f"„{c.name}”: {st['n_missing']} z {self.grid.n_points} punktów bez danych satelitarnych "
-                    f"(brzeg wody, luka w produkcie USGS) – przyjęto typową temperaturę regionu {st['level_c']:.1f} °C.")
+                    f"(brzeg wody, luka w produkcie USGS) – przyjęto {ref}.")
             if st["constant"]:
                 self.warnings.append(f"„{c.name}”: wartość jest taka sama we wszystkich punktach – "
                                      "kryterium zostanie pominięte w ocenie.")

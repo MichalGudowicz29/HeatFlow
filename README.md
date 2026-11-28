@@ -8,7 +8,7 @@
   <img alt="GIS: OpenStreetMap" src="https://img.shields.io/badge/GIS-OpenStreetMap-7ebc6f?logo=openstreetmap&logoColor=white">
   <img alt="Satelita: Landsat 8/9" src="https://img.shields.io/badge/satelita-Landsat%208%2F9-e67e22">
   <img alt="Metody: SPOTIS, TOPSIS, VIKOR" src="https://img.shields.io/badge/metody-SPOTIS%20%C2%B7%20TOPSIS%20%C2%B7%20VIKOR-d7191c">
-  <img alt="Testy: 55 przechodzi" src="https://img.shields.io/badge/testy-55%20%E2%9C%93-1d6b45">
+  <img alt="Testy: 57 przechodzi" src="https://img.shields.io/badge/testy-57%20%E2%9C%93-1d6b45">
 </p>
 
 <p align="center">

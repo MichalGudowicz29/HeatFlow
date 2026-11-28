@@ -147,11 +147,13 @@
   function addCriterion(def) {
     const maxN = state.options?.limits?.max_criteria || 15;
     if (state.criteria.length >= maxN) { alert(`Maksymalnie ${maxN} kryteriów.`); return; }
+    const isLst = def.source && def.source.type === "lst";
+    const method = isLst ? "raster" : (def.method || "distance");
     const c = {
       uid: "c" + (uidSeq++),
       name: def.name, source: def.source,
-      method: def.method || "distance",
-      direction: def.direction || (def.method === "count" ? "benefit" : "cost"),
+      method,
+      direction: def.direction || (method === "count" ? "benefit" : "cost"),
       metric: def.metric || "euclidean",
       radius: def.radius || 500,
       maxDistance: def.maxDistance || null,  // null = limit z kroku „Punkty analizy”
@@ -380,8 +382,9 @@
       return;
     }
     const years = `${lst.first_date.slice(0, 4)}–${lst.last_date.slice(0, 4)}`;
+    const hasLst = state.criteria.some((c) => c.source && c.source.type === "lst");
     box.innerHTML = `<h4>Temperatura</h4>
-      <button type="button"${used.has("lst_summer") ? " disabled" : ""}>
+      <button type="button"${hasLst ? " disabled" : ""}>
         <span>Temperatura powierzchni latem</span>
         <small>Landsat 8/9, ${fmt(lst.scenes_used)} letnich dni ${years}, typowo ${fmt(lst.level_c, 1)} °C</small>
       </button>
@@ -1295,6 +1298,7 @@
     const res = state.result, box = $("#layerToggles");
     box.innerHTML = "";
     res.criteria.forEach((rc) => {
+      if (rc.method === "raster") return;
       const c = critById(rc.id);
       const pts = res.previews[rc.id] || [];
       const lab = document.createElement("label");
@@ -1313,6 +1317,9 @@
       });
       box.appendChild(lab);
     });
+    if (!box.children.length) {
+      box.innerHTML = '<p class="hint">Warstwy satelitarne są rastrem – nie mają osobnych obiektów punktowych do wyświetlenia.</p>';
+    }
   }
 
   // ------------------------------------------------------------------ klik na mapie

@@ -68,23 +68,34 @@ def _deps():
 
 
 def select_scenes(items, boundary_ll) -> list:
-    """Letnie sceny L8/L9 z pełnym pokryciem regionu, jedna na dzień, w najczęstszym układzie."""
-    keep = {}
+    """Letnie sceny L8/L9 Tier 1 z pełnym pokryciem regionu, jedna na dzień, w najczęstszym układzie."""
+    cands = []
     for it in items:
         p = it.properties
         if p.get("platform") not in PLATFORMS or it.datetime.month not in SUMMER:
             continue
+        if p.get("landsat:collection_category") != "T1":
+            continue
         cover = shapely.geometry.shape(it.geometry).intersection(boundary_ll).area / boundary_ll.area
         if cover < 0.99:
             continue
-        day = it.datetime.date()
-        if day not in keep or p.get("eo:cloud_cover", 100) < keep[day].properties.get("eo:cloud_cover", 100):
-            keep[day] = it
-    scenes = sorted(keep.values(), key=lambda i: i.datetime)
-    if not scenes:
+        cands.append(it)
+    if not cands:
         return []
-    crs = Counter(i.properties["proj:code"] for i in scenes).most_common(1)[0][0]
-    return [i for i in scenes if i.properties["proj:code"] == crs]
+    crs = Counter(i.properties["proj:code"] for i in cands).most_common(1)[0][0]
+
+    def cloud(it) -> float:
+        c = it.properties.get("eo:cloud_cover")
+        return 100.0 if c is None else float(c)
+
+    keep = {}
+    for it in cands:
+        if it.properties["proj:code"] != crs:
+            continue
+        day = it.datetime.date()
+        if day not in keep or cloud(it) < cloud(keep[day]):
+            keep[day] = it
+    return sorted(keep.values(), key=lambda i: i.datetime)
 
 
 def reference_grid(boundary_ll, scene, d) -> tuple:
@@ -121,7 +132,7 @@ def static_mask(region: LocalRegion, transform, shape, tr, d) -> np.ndarray:
     if water_geoms:
         water = d["rasterize"]([(g, 1) for g in water_geoms], out_shape=shape, transform=transform,
                                fill=0, dtype="uint8").astype(bool)
-    near = d["edt"](~water) * PIXEL <= BUFFER_M
+    near = (d["edt"](~water) * PIXEL <= BUFFER_M) if water.any() else np.zeros(shape, bool)
     return inside & ~water & ~near
 
 

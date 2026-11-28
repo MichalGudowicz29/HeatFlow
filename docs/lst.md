@@ -17,8 +17,10 @@ przy dodawaniu kryterium w grupie **Dane satelitarne → Temperatura powierzchni
 ## Co dokładnie jest liczone
 
 1. **Sceny.** Katalog STAC (Microsoft Planetary Computer): Landsat 8/9 z czerwca–sierpnia
-   od 2019 r., tylko sceny obejmujące cały region, jedna na dzień (sąsiednie rzędy WRS to ten
-   sam przelot). Dla Szczecina: 142 dni.
+   od 2019 r., tylko kategoria **Tier 1** (dokładność geometryczna RMSE ≤ 12 m — sceny Tier 2
+   nie nadają się do kompozytu piksel-do-piksela), obejmujące cały region, jedna na dzień
+   (sąsiednie rzędy WRS to ten sam przelot), w dominującym układzie UTM. Dla Szczecina: 124 dni
+   Tier 1 (z 142 letnich przelotów; 18 zachmurzonych scen Tier 2 odpada przed pobraniem).
 2. **Okno miasta.** Pliki są w formacie COG, więc z każdej sceny pobieramy tylko kafelki
    z miastem (ok. 2% pliku). Siatka 30 m jest wyrównana do krawędzi pikseli sceny, dzięki czemu
    piksele trafiają na siebie 1:1, bez przepróbkowania.
@@ -45,9 +47,11 @@ z obserwacjami, o ile jest ich co najmniej połowa lądu mierzalnego komórki (i
 Woda i pas przy wodzie nie są brakiem danych, tylko terenem, którego nie da się zmierzyć.
 
 Punkty bez danych (głównie luka w produkcie USGS na zachodnim skraju Szczecina, ok. 7% miasta)
-dostają **wartość neutralną**, czyli typową temperaturę miasta. Nie są przez to ani nagradzane,
-ani karane. Aplikacja ostrzega o ich liczbie, w popupie pokazuje „brak danych”, a eksport
-ma kolumnę `<kryterium>_brak_danych`.
+dostają **wartość neutralną**, czyli **medianę zmierzonych punktów analizowanego obszaru** (albo
+typową temperaturę regionu, gdy cały obszar leży w luce). Dzięki temu — również przy analizie
+jednego gorącego osiedla albo chłodnego terenu przy lesie — braki nigdy nie wychodzą poza zakres
+`[min, max]` obszaru i nie są ani nagradzane, ani karane. Aplikacja ostrzega o ich liczbie,
+w popupie pokazuje „brak danych”, a eksport ma kolumnę `<kryterium>_brak_danych`.
 
 ## Weryfikacja (Szczecin, lato 2019–2026)
 
