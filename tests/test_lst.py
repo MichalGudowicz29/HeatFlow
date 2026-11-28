@@ -148,6 +148,28 @@ def test_static_mask_without_water():
     assert np.array_equal(meas, inside)                             # brak wody nie może wycinać pikseli w rogu siatki
 
 
+def test_static_mask_water_buffer():
+    pytest.importorskip("rasterio")
+    import shapely
+    from heatflow.lst_import import BUFFER_M, PIXEL, _deps, reference_grid, static_mask
+    boundary = shapely.box(LON0, LAT0, LON0 + 0.02, LAT0 + 0.02)
+    water_poly = shapely.box(LON0 + 0.008, LAT0 + 0.008, LON0 + 0.012, LAT0 + 0.012)
+    d = _deps()
+    transform, shape, _, tr = reference_grid(boundary, _item(1), d)
+    fake_region = SimpleNamespace(
+        boundary=boundary,
+        layer_geoms=lambda key, *a, **kw: [water_poly] if key == "natural" else [],
+    )
+    meas = static_mask(fake_region, transform, shape, tr, d)
+    water_utm = shapely.transform(water_poly, lambda c: np.column_stack(tr.transform(c[:, 0], c[:, 1])))
+    w_mask = d["rasterize"]([(water_utm, 1)], out_shape=shape, transform=transform, fill=0, dtype="uint8").astype(bool)
+    dist = d["edt"](~w_mask) * PIXEL
+    assert BUFFER_M == 30.0
+    assert not meas[w_mask].any()                                   # sama woda zamaskowana
+    assert not meas[(dist > 0) & (dist <= BUFFER_M)].any()          # bufor 30 m zamaskowany
+    assert meas[(dist > BUFFER_M + 1) & (dist <= BUFFER_M + 40)].all()  # ląd za buforem mierzalny
+
+
 def test_reference_grid_aligned_to_scene_pixels():
     pytest.importorskip("rasterio")
     import shapely

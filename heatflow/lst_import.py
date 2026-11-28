@@ -35,7 +35,7 @@ SUMMER = (6, 7, 8)
 FIRST_YEAR = 2019
 PIXEL = 30.0
 QA_BAD = 0b111111          # QA_PIXEL bity 0–5
-BUFFER_M = 90.0            # pas przy wodzie: wyznaczony na dachach z OSM (grupa kontrolna)
+BUFFER_M = 30.0            # 1 piksel przy brzegu wody (najsilniejsze mieszanie termiczne, ok. −3 °C na dachach)
 MIN_CLEAR_SHARE = 0.30
 MIN_OBS = 10
 WATER = [("natural", ["water"]), ("waterway", ["riverbank"]), ("landuse", ["reservoir", "basin"])]
@@ -43,8 +43,8 @@ LIMITATIONS = [
     "Temperatura powierzchni (dachy, asfalt, korony drzew), nie powietrza; w słońcu bywa wyższa o 10–15 °C.",
     "Przeloty ok. 10:00 UTC: obraz letniego przedpołudnia, nie nocnej wyspy ciepła.",
     "Natywna rozdzielczość termiki ok. 100 m: przy rozstawie siatki poniżej 150 m sąsiednie punkty dzielą dane.",
-    f"Pas {BUFFER_M:g} m przy wodzie jest niemierzalny (mieszanie piksela z wodą); punkty przy brzegu dostają "
-    "temperaturę lądu dalej od wody.",
+    f"Pas {BUFFER_M:g} m (1 piksel) przy wodzie jest niemierzalny; w pasie 30–60 m od dużych akwenów "
+    "temperatura może być lekko zaniżona przez mieszanie piksela termicznego z wodą.",
     "Fragmenty bez emisyjności w produkcie USGS nie mają temperatury w żadnej scenie (brak danych).",
     "Wartości są względne dla regionu: anomalia wobec typowego dnia w tym mieście.",
 ]
