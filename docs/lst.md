@@ -42,16 +42,27 @@ przy dodawaniu kryterium w grupie **Dane satelitarne → Temperatura powierzchni
 ## Odczyt w punktach analizy
 
 Każdy punkt siatki dostaje piksele, które leżą najbliżej niego: kwadrat *rozstaw × rozstaw*
-wokół punktu, ale nie mniejszy niż 150 × 150 m. Wartość punktu to **mediana** pikseli
-z obserwacjami, o ile jest ich co najmniej połowa lądu mierzalnego komórki (i co najmniej 13).
-Woda i pas przy wodzie nie są brakiem danych, tylko terenem, którego nie da się zmierzyć.
+wokół punktu, ale nie mniejszy niż 150 × 150 m (przy 150 m to ok. 5 × 5 = 25 pikseli). Wartość
+punktu to **mediana** pikseli z obserwacjami, o ile spełniają oba warunki: jest ich co najmniej
+połowa lądu mierzalnego komórki **i co najmniej 13 pikseli**.
 
-Punkty bez danych (głównie luka w produkcie USGS na zachodnim skraju Szczecina, ok. 7% miasta)
-dostają **wartość neutralną**, czyli **medianę zmierzonych punktów analizowanego obszaru** (albo
-typową temperaturę regionu, gdy cały obszar leży w luce). Dzięki temu — również przy analizie
-jednego gorącego osiedla albo chłodnego terenu przy lesie — braki nigdy nie wychodzą poza zakres
-`[min, max]` obszaru i nie są ani nagradzane, ani karane. Aplikacja ostrzega o ich liczbie,
-w popupie oznacza wartość znakiem „≈”, a eksport ma kolumnę `<kryterium>_brak_danych`.
+Punkt nie ma pomiaru satelitarnego z dwóch powodów:
+- **za mało lądu mierzalnego w komórce** (< 13 pikseli) — dotyczy punktów w pasie 90 m od wody
+  (także przy małych stawach i rowach) lub na samym skraju granicy miasta;
+- **luka w produkcie USGS** na zachodnim skraju Szczecina (ok. 9,5% mierzalnego lądu miasta bez
+  ważnego kompozytu).
+
+Udział punktów bez pomiaru zależy od rozstawu siatki: przy rozstawie 150 m w przykładzie nowej
+zieleni dla całego Szczecina dotyczy ok. 21% punktów (1503 z 7221: ok. 13% z powodu pasa przy
+wodzie i granicy, ok. 8% przez lukę USGS), a przy rozstawie automatycznym (400 m) spada do
+ok. 9–10%, bo większa komórka częściej sięga poza pas 90 m.
+
+Punkty bez pomiaru dostają **wartość neutralną**, czyli **medianę zmierzonych punktów analizowanego
+obszaru** (albo typową temperaturę regionu, gdy żaden punkt w obszarze nie ma pomiaru). Dzięki
+temu — również przy analizie jednego gorącego osiedla albo chłodnego terenu przy lesie — braki
+nigdy nie wychodzą poza zakres `[min, max]` obszaru i nie są ani nagradzane, ani karane. Aplikacja
+ostrzega o ich liczbie, w popupie oznacza wartość znakiem „≈”, a eksport (GeoJSON i CSV) ma kolumnę
+`<kryterium>_brak_danych`.
 
 ## Weryfikacja (Szczecin, lato 2019–2026)
 
@@ -68,8 +79,9 @@ w popupie oznacza wartość znakiem „≈”, a eksport ma kolumnę `<kryterium
 - Przeloty ok. 10:00 UTC: obraz letniego przedpołudnia, nie nocnej wyspy ciepła.
 - Natywna rozdzielczość termiki to ok. 100 m. Przy rozstawie siatki poniżej 150 m sąsiednie
   punkty dzielą dane, więc różnice między nimi nie są niezależnymi pomiarami.
-- Punkt przy wodzie dostaje temperaturę lądu położonego dalej niż 90 m od brzegu.
-- Pas 90 m obejmuje też małe stawy i rowy (świadome uproszczenie).
+- Pas 90 m przy wodzie (obejmujący też małe stawy i rowy — świadome uproszczenie) jest
+  niemierzalny: punkt przy brzegu dostaje temperaturę lądu położonego dalej niż 90 m od wody,
+  a jeśli w jego komórce zostaje mniej niż 13 mierzalnych pikseli, otrzymuje wartość neutralną.
 - Wartości są względne dla regionu i nie służą do porównywania miast.
 
 Źródło: USGS, *Landsat 8–9 Collection 2 Level-2 Science Product Guide*; dostęp przez

@@ -8,7 +8,7 @@ Otwórz **Problem decyzyjny**. Wpisz nazwę analizy i pytanie, na które ma odpo
 
 ## 2. Wybierz kryteria i ustal, co jest ważniejsze
 
-W sekcji **Kryteria i wagi** kliknij **Dodaj kryterium** i wybierz z katalogu obiekty, np. parkingi. Aby premiować miejsca z wieloma parkingami w okolicy, wybierz **Liczba w promieniu**, ustaw 500 m i zaznacz **Więcej = lepiej**. Jeśli zależy Ci na oddaleniu od istniejącej ładowarki, wybierz **Odległość** i **Dalej = lepiej**.
+W sekcji **Kryteria i wagi** kliknij **Dodaj kryterium** i wybierz z katalogu obiekty, np. parkingi. Aby premiować miejsca z wieloma parkingami w okolicy, wybierz **Liczba w promieniu**, ustaw 500 m i zaznacz **Więcej = lepiej**. Jeśli zależy Ci na oddaleniu od istniejącej ładowarki, wybierz **Odległość** i **Dalej = lepiej**. Jeśli zaimportowano warstwę satelitarną (`heatflow import-lst`), w zakładce **Dane satelitarne** możesz dodać też letnią temperaturę powierzchni z Landsata.
 
 ![Ustawienia liczby parkingów i odległości od dróg](../assets/screenshots/02-kryteria.png)
 
@@ -53,3 +53,5 @@ Zaraz pod legendą jest lista **Najlepsze lokalizacje**. Kliknij wiersz, aby prz
 **Jak sprawdzić inne wagi?** Wróć do kroku 2 i zmień wagi. Mapa przeliczy oceny na podstawie już pobranych danych. Po zmianie obszaru, zestawu kryteriów lub rozstawu siatki ponownie kliknij **Generuj mapę preferencji**.
 
 **Co oznacza „≥ 1500 m” przy odległości?** To limit zastosowany w przykładzie. Odległości od tej granicy wzwyż są traktowane jednakowo. Przy dojściu pieszym taką wartość może też dostać punkt bez trasy w zasięgu limitu. Sprawdź sekcję **Uwagi do danych** w panelu wyników.
+
+**Co oznacza „≈” przy temperaturze powierzchni?** W tym punkcie zabrakło pomiaru satelitarnego (np. przez pas przy wodzie lub lukę w danych USGS), więc przyjęto wartość neutralną równą medianie zmierzonych punktów w badanym obszarze. Szczegóły znajdziesz w sekcji **Uwagi do danych** oraz w [opisie warstwy satelitarnej](lst.md).
