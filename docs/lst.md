@@ -51,7 +51,7 @@ dostają **wartość neutralną**, czyli **medianę zmierzonych punktów analizo
 typową temperaturę regionu, gdy cały obszar leży w luce). Dzięki temu — również przy analizie
 jednego gorącego osiedla albo chłodnego terenu przy lesie — braki nigdy nie wychodzą poza zakres
 `[min, max]` obszaru i nie są ani nagradzane, ani karane. Aplikacja ostrzega o ich liczbie,
-w popupie pokazuje „brak danych”, a eksport ma kolumnę `<kryterium>_brak_danych`.
+w popupie oznacza wartość znakiem „≈”, a eksport ma kolumnę `<kryterium>_brak_danych`.
 
 ## Weryfikacja (Szczecin, lato 2019–2026)
 
