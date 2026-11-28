@@ -64,11 +64,11 @@ Oprócz obiektów z OpenStreetMap i własnych plików, do analizy można dodać 
 <table>
   <tr>
     <td width="50%"><img src="assets/screenshots/przyklad-zielen-satelita.png" alt="Gdzie w Szczecinie najbardziej potrzebna jest nowa zieleń – połączenie temperatury powierzchni z satelity Landsat 8/9 oraz danych OpenStreetMap"></td>
-    <td width="50%"><img src="assets/screenshots/przyklad-satelita-punkt.png" alt="Wyjaśnienie wyniku dla miejsca nr 1 na Gumieńcach: 36,1 °C z satelity oraz 985 budynków mieszkalnych i 603 m do parku z danych GIS"></td>
+    <td width="50%"><img src="assets/screenshots/przyklad-satelita-punkt.png" alt="Wyjaśnienie wyniku dla miejsca nr 1 na Gumieńcach: 36,2 °C z satelity oraz 985 budynków mieszkalnych i 603 m do parku z danych GIS"></td>
   </tr>
   <tr>
     <td><b>Gdzie najbardziej potrzebna jest nowa zieleń?</b><br>Najbardziej nagrzane fragmenty miasta z gęstą zabudową, daleko od parków i blisko szkół.</td>
-    <td><b>Oba źródła w jednym wyjaśnieniu</b><br>Po kliknięciu w mapę widać razem wynik z satelity (<b>36,1 °C</b>) i dane z ulicy (<b>985</b> budynków, <b>603 m</b> do parku).</td>
+    <td><b>Oba źródła w jednym wyjaśnieniu</b><br>Po kliknięciu w mapę widać razem wynik z satelity (<b>36,2 °C</b>) i dane z ulicy (<b>985</b> budynków, <b>603 m</b> do parku).</td>
   </tr>
 </table>
 
