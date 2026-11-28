@@ -170,8 +170,7 @@
   function sourceLabel(src) {
     if (src.type === "lst") {
       const m = state.region && state.region.lst;
-      return m ? `Landsat 8/9: ${fmt(m.scenes_used)} letnich dni ${m.first_date.slice(0, 4)}–${m.last_date.slice(0, 4)}`
-        : "Landsat 8/9: temperatura powierzchni";
+      return m ? `Landsat 8/9, lato ${m.first_date.slice(0, 4)}–${m.last_date.slice(0, 4)}` : "Landsat 8/9";
     }
     if (src.type === "dataset") {
       const ds = state.datasets.find((d) => d.id === src.dataset_id);
@@ -197,9 +196,7 @@
         </div>
         <div class="crit-src">${esc(sourceLabel(c.source))}</div>
         <div class="crit-opts">
-          ${c.method === "raster" ? `<p class="hint full">Temperatura powierzchni (dachy, asfalt, korony drzew), nie powietrza.
-              Mediana pikseli 30 m wokół punktu.</p>
-          <div class="dir full" role="radiogroup" aria-label="Kierunek preferencji">
+          ${c.method === "raster" ? `<div class="dir full" role="radiogroup" aria-label="Kierunek preferencji">
             <button type="button" data-dir="benefit">Cieplej = lepiej</button>
             <button type="button" data-dir="cost">Chłodniej = lepiej</button>
           </div>` : `
@@ -377,8 +374,8 @@
     const lst = state.region && state.region.lst;
     if (!lst) {
       box.innerHTML = state.region
-        ? '<p class="hint">Region nie ma jeszcze warstwy satelitarnej. Policz ją raz poleceniem <code>heatflow import-lst</code>.</p>'
-        : '<p class="hint">Dane satelitarne wymagają zaimportowanego regionu.</p>';
+        ? '<p class="hint">Brak warstwy satelitarnej dla regionu.</p>'
+        : '<p class="hint">Brak danych satelitarnych.</p>';
       return;
     }
     const years = `${lst.first_date.slice(0, 4)}–${lst.last_date.slice(0, 4)}`;
@@ -386,11 +383,8 @@
     box.innerHTML = `<h4>Temperatura</h4>
       <button type="button"${hasLst ? " disabled" : ""}>
         <span>Temperatura powierzchni latem</span>
-        <small>Landsat 8/9, ${fmt(lst.scenes_used)} letnich dni ${years}, typowo ${fmt(lst.level_c, 1)} °C</small>
-      </button>
-      <details class="hint"><summary>Ograniczenia (${(lst.limitations || []).length})</summary>
-        <ul class="sat-limits">${(lst.limitations || []).map((l) => `<li>${esc(l)}</li>`).join("")}</ul>
-      </details>`;
+        <small>Landsat 8/9 · ${years}</small>
+      </button>`;
     $("button", box).addEventListener("click", () => addCriterion({
       name: "Temperatura powierzchni latem", catalogId: "lst_summer", source: { type: "lst" },
       method: "raster", direction: "cost",
@@ -536,8 +530,7 @@
       const rows = res.matrix.map((r, i) => `<tr><th title="${esc(state.criteria[i].name)}"><span class="sw" style="--c:${state.criteria[i].color}"></span></th>${
         r.map((v, j) => `<td class="${i === j ? "diag" : ""}">${v === 0.5 ? "½" : fmt(v)}</td>`).join("")}<td class="scw">${fmt(res.scw[i], 1)}</td></tr>`).join("");
       html += `<details class="mac"><summary>Macierz porównań MAC i sumy SCW</summary>
-        <table><thead><tr><th></th>${head}<th>SCW</th></tr></thead><tbody>${rows}</tbody></table>
-        <p class="hint">Wiersz = kryterium, 1 – ważniejsze od kryterium w kolumnie, ½ – równie ważne, 0 – mniej ważne. Waga = SCW / ΣSCW (pymcdm RANCOM).</p></details>`;
+        <table><thead><tr><th></th>${head}<th>SCW</th></tr></thead><tbody>${rows}</tbody></table></details>`;
       if (res.inconsistent_triads > 0) {
         html += `<p class="hint">Niespójne trójki odpowiedzi: ${res.inconsistent_triads} z ${res.n_triads}. RANCOM uwzględnia je w wagach; jeśli to pomyłka, popraw odpowiedzi.</p>`;
       }
@@ -1287,7 +1280,7 @@
   function fmtVal(rc, v, i) {
     if (rc.method === "raster") {
       const miss = (state.result.missing || {})[rc.id];
-      return miss && miss.includes(i) ? `brak danych<br><small>przyjęto ${fmt(v, 1)} °C</small>` : `${fmt(v, 1)} °C`;
+      return miss && miss.includes(i) ? `≈ ${fmt(v, 1)} °C` : `${fmt(v, 1)} °C`;
     }
     if (rc.method === "count") return `${fmt(v)} szt.`;
     const capped = v >= rc.max_distance - 1e-6;
@@ -1317,9 +1310,7 @@
       });
       box.appendChild(lab);
     });
-    if (!box.children.length) {
-      box.innerHTML = '<p class="hint">Warstwy satelitarne są rastrem – nie mają osobnych obiektów punktowych do wyświetlenia.</p>';
-    }
+    $("#layersBox").hidden = !box.children.length;
   }
 
   // ------------------------------------------------------------------ klik na mapie
@@ -1352,8 +1343,7 @@
     const html = `<div class="pp">
       <h4>Miejsce ${ev.ranks[i]} <span class="of">z ${fmt(ev.ranks.length)}</span></h4>
       <div class="meta">${esc(ev.method.name)} <b>${fmt(ev.scores[i], d)}</b> (${ev.method.lower_is_better ? "mniej = lepiej" : "więcej = lepiej"})<br>${fmt(idx.lat[i], 5)}, ${fmt(idx.lon[i], 5)}</div>
-      <table><thead><tr><th>Kryterium</th><th class="n">Wartość</th><th class="n">Waga</th>${ev.contributions ? '<th class="loss">Strata</th>' : ""}</tr></thead><tbody>${rows}</tbody></table>
-      ${ev.contributions ? '<div class="note">Strata: jak daleko punkt jest od najlepszej wartości kryterium w obszarze (pełny pasek = najgorsza wartość). Suma ważonych strat to wynik SPOTIS.</div>' : ""}
+      <table><thead><tr><th>Kryterium</th><th class="n">Wartość</th><th class="n">Waga</th>${ev.contributions ? '<th class="loss" title="Odległość od najlepszej wartości w obszarze">Strata</th>' : ""}</tr></thead><tbody>${rows}</tbody></table>
     </div>`;
     const wide = window.innerWidth > 820, panelOpen = !$("#results").hidden && !$("#results").classList.contains("collapsed");
     L.popup({ maxWidth: 380, minWidth: 300, autoPanPaddingTopLeft: [20, 70], autoPanPaddingBottomRight: [wide && panelOpen ? $("#results").offsetWidth + 36 : 20, 20] }).setLatLng([idx.lat[i], idx.lon[i]]).setContent(html).openOn(map);

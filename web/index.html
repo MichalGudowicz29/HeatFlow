@@ -70,8 +70,8 @@
           </div>
           <div class="picker" id="picker" hidden>
             <div class="picker-kind" role="radiogroup" aria-label="Rodzaj danych">
-              <button type="button" role="radio" class="active" aria-checked="true" data-kind="gis">Dane GIS<small>wektory: OSM, pliki</small></button>
-              <button type="button" role="radio" aria-checked="false" data-kind="sat">Dane satelitarne<small>rastry: Landsat 8/9</small></button>
+              <button type="button" role="radio" class="active" aria-checked="true" data-kind="gis">Dane GIS</button>
+              <button type="button" role="radio" aria-checked="false" data-kind="sat">Dane satelitarne</button>
             </div>
             <div data-kind-pane="gis">
             <div class="picker-tabs" role="tablist" aria-label="Źródło kryterium">
@@ -104,7 +104,6 @@
             </div>
             </div>
             <div data-kind-pane="sat" hidden>
-              <p class="hint">Warstwy policzone z obrazów satelitarnych dla całego regionu. Każdy punkt siatki dostaje medianę pikseli ze swojej komórki.</p>
               <div class="catalog" id="satList"></div>
             </div>
           </div>
@@ -278,7 +277,7 @@
           </div>
         </details>
 
-        <details class="block">
+        <details class="block" id="layersBox">
           <summary><span>Obiekty źródłowe</span><svg class="chev" aria-hidden="true"><use href="#i-chev"/></svg></summary>
           <div class="layers" id="layerToggles"></div>
         </details>

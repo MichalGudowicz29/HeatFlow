@@ -307,7 +307,7 @@ class Analysis:
                        else f"medianę zmierzonych punktów obszaru {st['fill_c']:.1f} °C")
                 self.warnings.append(
                     f"„{c.name}”: {st['n_missing']} z {self.grid.n_points} punktów bez danych satelitarnych "
-                    f"(brzeg wody, luka w produkcie USGS) – przyjęto {ref}.")
+                    f"– przyjęto {ref}.")
             if st["constant"]:
                 self.warnings.append(f"„{c.name}”: wartość jest taka sama we wszystkich punktach – "
                                      "kryterium zostanie pominięte w ocenie.")
