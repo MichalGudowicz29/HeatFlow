@@ -8,7 +8,7 @@ from typing import Callable
 import numpy as np
 import shapely
 
-from . import geo, storage
+from . import geo, lst, storage
 from .criteria import (
     DEFAULT_MAX_DISTANCE, Criterion, CriterionError, count_within, euclidean_distance, parse_criterion,
 )
@@ -96,6 +96,13 @@ class Analysis:
         ids = [c.id for c in self.criteria]
         if len(set(ids)) != len(ids):
             raise AnalysisError("Identyfikatory kryteriów muszą być unikalne.")
+        self.lst_layer: lst.LstLayer | None = None
+        if any(c.source["type"] == "lst" for c in self.criteria):
+            self.lst_layer = lst.load(self.region.path) if self.region is not None else None
+            if self.lst_layer is None:
+                raise AnalysisError("Temperatura powierzchni wymaga warstwy LST regionu: "
+                                    "uruchom „heatflow import-lst”.")
+        self.missing: dict[str, list[int]] = {}  # kryterium -> punkty bez danych (wartość zastępcza)
         if any(c.metric == "walking" for c in self.criteria):
             km2 = geo.area_km2(self.area_ll)
             if km2 > WALKING_MAX_AREA_KM2:
@@ -229,19 +236,24 @@ class Analysis:
         columns = []
         for c in self.criteria:
             frac = 0.05 + 0.9 * step / n_steps
-            report(frac, f"Kryterium „{c.name}”: pobieranie danych…")
-            geoms_ll = self._geoms_for(c, notify=lambda m, f=frac: report(f, m))
-            geoms_xy = _project(geoms_ll, proj)
-            report(0.05 + 0.9 * (step + 0.6) / n_steps, f"Kryterium „{c.name}”: obliczenia…")
             extra = {}
+            geoms_ll, geoms_xy = [], []
+            if c.method == "raster":
+                report(frac, f"Kryterium „{c.name}”: odczyt warstwy satelitarnej…")
+                vals, extra = self._lst_values(c)
+            else:
+                report(frac, f"Kryterium „{c.name}”: pobieranie danych…")
+                geoms_ll = self._geoms_for(c, notify=lambda m, f=frac: report(f, m))
+                geoms_xy = _project(geoms_ll, proj)
+                report(0.05 + 0.9 * (step + 0.6) / n_steps, f"Kryterium „{c.name}”: obliczenia…")
             if c.method == "count":
                 vals = count_within(geoms_xy, pts_xy, c.radius)
-            elif c.metric == "walking":
+            elif c.method == "distance" and c.metric == "walking":
                 vals, extra = walking_distance(graph, geoms_xy, pts_xy, c.max_distance)
                 eu = euclidean_distance(geoms_xy, pts_xy, c.max_distance)
                 # punkt wewnątrz obiektu docelowego (np. parku) jest już u celu
                 vals = np.where(eu <= 0, 0.0, np.maximum(vals, eu))
-            else:
+            elif c.method == "distance":
                 vals = euclidean_distance(geoms_xy, pts_xy, c.max_distance)
             columns.append(vals)
             st = {
@@ -272,7 +284,28 @@ class Analysis:
         self.duration_s = time.time() - t0
         report(1.0, "Gotowe")
 
+    def _lst_values(self, c: Criterion) -> tuple[np.ndarray, dict]:
+        """Temperatura powierzchni [°C] w punktach. Brak danych dostaje typową temperaturę regionu
+        (anomalia 0): MCDA potrzebuje liczby w każdym punkcie, a wartość neutralna nie nagradza
+        ani nie karze punktu za brak pomiaru. Takie punkty są zapisywane w `self.missing`."""
+        lon, lat = self.grid.node_lonlat()
+        anomaly, _ = lst.sample(self.lst_layer, lon, lat, self.grid.spacing)
+        missing = ~np.isfinite(anomaly)
+        self.missing[c.id] = np.nonzero(missing)[0].tolist()
+        level = self.lst_layer.level_c
+        vals = level + np.where(missing, 0.0, anomaly)
+        return vals, {"n_missing": int(missing.sum()), "level_c": round(level, 2)}
+
     def _warn_for(self, c: Criterion, st: dict) -> None:
+        if c.method == "raster":
+            if st["n_missing"]:
+                self.warnings.append(
+                    f"„{c.name}”: {st['n_missing']} z {self.grid.n_points} punktów bez danych satelitarnych "
+                    f"(brzeg wody, luka w produkcie USGS) – przyjęto typową temperaturę regionu {st['level_c']:.1f} °C.")
+            if st["constant"]:
+                self.warnings.append(f"„{c.name}”: wartość jest taka sama we wszystkich punktach – "
+                                     "kryterium zostanie pominięte w ocenie.")
+            return
         if st["n_features"] == 0:
             self.warnings.append(f"„{c.name}”: brak obiektów w obszarze i jego otoczeniu – kryterium nie różnicuje lokalizacji.")
         elif st["constant"]:
@@ -312,7 +345,7 @@ class Analysis:
             d = c.to_json()
             d["stats"] = st
             crits.append(d)
-        decimals = [1 if c.method == "distance" else 0 for c in self.criteria]
+        decimals = [0 if c.method == "count" else 1 for c in self.criteria]
         values = [np.round(self.matrix[:, j], decimals[j]).tolist() for j in range(self.matrix.shape[1])]
         return {
             "name": self.name,
@@ -327,6 +360,8 @@ class Analysis:
             },
             "criteria": crits,
             "values": values,  # kolumnami: values[j][i] = kryterium j w punkcie i
+            "missing": self.missing,  # kryterium -> indeksy punktów z wartością zastępczą
+            "lst": self.lst_layer.meta if self.lst_layer is not None else None,
             "previews": self.previews,
             "warnings": self.warnings,
             "duration_s": round(self.duration_s or 0, 1),
@@ -398,10 +433,13 @@ class Analysis:
     def export_rows(self, evaluation: dict | None):
         """Wiersze do eksportu: (lon, lat, {kolumny})."""
         lon, lat = self.grid.node_lonlat()
+        missing = {k: set(v) for k, v in self.missing.items()}
         for i in range(len(lon)):
             props = {"id": i}
             for j, c in enumerate(self.criteria):
                 props[c.id] = float(self.matrix[i, j])
+                if c.id in self.missing:
+                    props[f"{c.id}_brak_danych"] = i in missing[c.id]
             if evaluation:
                 props["score"] = evaluation["scores"][i]
                 props["rank"] = evaluation["ranks"][i]

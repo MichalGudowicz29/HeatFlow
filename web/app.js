@@ -166,6 +166,11 @@
   }
 
   function sourceLabel(src) {
+    if (src.type === "lst") {
+      const m = state.region && state.region.lst;
+      return m ? `Landsat 8/9: ${fmt(m.scenes_used)} letnich dni ${m.first_date.slice(0, 4)}–${m.last_date.slice(0, 4)}`
+        : "Landsat 8/9: temperatura powierzchni";
+    }
     if (src.type === "dataset") {
       const ds = state.datasets.find((d) => d.id === src.dataset_id);
       return `Plik: ${ds ? ds.name : src.name || src.dataset_id}`;
@@ -190,6 +195,12 @@
         </div>
         <div class="crit-src">${esc(sourceLabel(c.source))}</div>
         <div class="crit-opts">
+          ${c.method === "raster" ? `<p class="hint full">Temperatura powierzchni (dachy, asfalt, korony drzew), nie powietrza.
+              Mediana pikseli 30 m wokół punktu.</p>
+          <div class="dir full" role="radiogroup" aria-label="Kierunek preferencji">
+            <button type="button" data-dir="benefit">Cieplej = lepiej</button>
+            <button type="button" data-dir="cost">Chłodniej = lepiej</button>
+          </div>` : `
           <select data-k="method" aria-label="Sposób pomiaru">
             <option value="distance">${METHOD_LABEL.distance}</option>
             <option value="count">${METHOD_LABEL.count}</option>
@@ -211,16 +222,18 @@
             <button type="button" data-dir="cost">${c.method === "distance" ? "Bliżej = lepiej" : "Mniej = lepiej"}</button>
           </div>
           ${c.source.type === "osm" && state.region ? `<label class="check full scope"><input type="checkbox" data-k="scope"${c.scope === "some" ? " checked" : ""}>
-              Tylko wybrane obiekty</label>` : ""}
+              Tylko wybrane obiekty</label>` : ""}`}
         </div>
         ${c.scope === "some" ? `<div class="objpick">
             <input type="search" placeholder="Szukaj po nazwie" aria-label="Szukaj obiektu: ${esc(c.name)}">
             <div class="objsel"></div>
             <div class="objlist" aria-live="polite"></div>
           </div>` : ""}`;
-      $("[data-k=method]", el).value = c.method;
-      if (c.method === "distance") $("[data-k=metric]", el).value = c.metric;
-      else $("[data-k=radius]", el).value = String(c.radius);
+      if (c.method !== "raster") {
+        $("[data-k=method]", el).value = c.method;
+        if (c.method === "distance") $("[data-k=metric]", el).value = c.metric;
+        else $("[data-k=radius]", el).value = String(c.radius);
+      }
       $$(".dir button", el).forEach((b) => {
         b.classList.toggle("active", b.dataset.dir === c.direction);
         b.setAttribute("aria-pressed", b.dataset.dir === c.direction);
@@ -232,7 +245,8 @@
         normalizeRanks();
         renderCriteria(); renderWeights(); renderCatalog(); onDataChanged();
       });
-      $("[data-k=method]", el).addEventListener("change", (e) => {
+      const meth = $("[data-k=method]", el);
+      if (meth) meth.addEventListener("change", (e) => {
         c.method = e.target.value;
         c.direction = c.method === "count" ? "benefit" : "cost";
         renderCriteria(); onDataChanged();
@@ -319,6 +333,10 @@
     $$(".picker-tabs button").forEach((x) => { x.classList.toggle("active", x === b); x.setAttribute("aria-selected", x === b); });
     $$(".picker-pane").forEach((p) => { p.hidden = p.dataset.pane !== b.dataset.tab; });
   }));
+  $$(".picker-kind button").forEach((b) => b.addEventListener("click", () => {
+    $$(".picker-kind button").forEach((x) => { x.classList.toggle("active", x === b); x.setAttribute("aria-checked", x === b); });
+    $$("[data-kind-pane]").forEach((p) => { p.hidden = p.dataset.kindPane !== b.dataset.kind; });
+  }));
   $("#catalogSearch").addEventListener("input", () => renderCatalog());
 
   function renderCatalog() {
@@ -348,6 +366,32 @@
       });
     });
     if (!box.children.length) box.innerHTML = '<p class="hint">Brak wyników. Dodaj obiekt jako własny tag OSM.</p>';
+    renderSatellite(used);
+  }
+
+  // dane satelitarne: osobna grupa w wyborze kryteriów (rastry liczone raz dla regionu)
+  function renderSatellite(used) {
+    const box = $("#satList");
+    const lst = state.region && state.region.lst;
+    if (!lst) {
+      box.innerHTML = state.region
+        ? '<p class="hint">Region nie ma jeszcze warstwy satelitarnej. Policz ją raz poleceniem <code>heatflow import-lst</code>.</p>'
+        : '<p class="hint">Dane satelitarne wymagają zaimportowanego regionu.</p>';
+      return;
+    }
+    const years = `${lst.first_date.slice(0, 4)}–${lst.last_date.slice(0, 4)}`;
+    box.innerHTML = `<h4>Temperatura</h4>
+      <button type="button"${used.has("lst_summer") ? " disabled" : ""}>
+        <span>Temperatura powierzchni latem</span>
+        <small>Landsat 8/9, ${fmt(lst.scenes_used)} letnich dni ${years}, typowo ${fmt(lst.level_c, 1)} °C</small>
+      </button>
+      <details class="hint"><summary>Ograniczenia (${(lst.limitations || []).length})</summary>
+        <ul class="sat-limits">${(lst.limitations || []).map((l) => `<li>${esc(l)}</li>`).join("")}</ul>
+      </details>`;
+    $("button", box).addEventListener("click", () => addCriterion({
+      name: "Temperatura powierzchni latem", catalogId: "lst_summer", source: { type: "lst" },
+      method: "raster", direction: "cost",
+    }));
   }
 
   $("#btnAddCustom").addEventListener("click", () => {
@@ -1237,7 +1281,11 @@
   }
   $("#showTop").addEventListener("change", () => state.evaluation && renderTop(state.evaluation));
 
-  function fmtVal(rc, v) {
+  function fmtVal(rc, v, i) {
+    if (rc.method === "raster") {
+      const miss = (state.result.missing || {})[rc.id];
+      return miss && miss.includes(i) ? `brak danych<br><small>przyjęto ${fmt(v, 1)} °C</small>` : `${fmt(v, 1)} °C`;
+    }
     if (rc.method === "count") return `${fmt(v)} szt.`;
     const capped = v >= rc.max_distance - 1e-6;
     return `${capped ? "≥ " : ""}${fmt(v)} m`;
@@ -1292,7 +1340,7 @@
         // pełna ścieżka = najgorsza wartość w obszarze; wypełnienie od lewej
         contrib = `<td class="loss"><span class="track" role="img" aria-label="Strata ${fmt(frac * 100, 0)}%" title="${fmt(v, 4)}"><span style="--c:${c ? c.color : "#777"};width:${(frac * 100).toFixed(1)}%"></span></span></td>`;
       } else if (ev.contributions) contrib = "<td></td>";
-      return `<tr><td><span class="sw" style="--c:${c ? c.color : "#777"}"></span>${esc(rc.name)}</td><td class="n">${fmtVal(rc, res.values[j][i])}</td><td class="n">${fmt(w * 100, 0)}%</td>${contrib}</tr>`;
+      return `<tr><td><span class="sw" style="--c:${c ? c.color : "#777"}"></span>${esc(rc.name)}</td><td class="n">${fmtVal(rc, res.values[j][i], i)}</td><td class="n">${fmt(w * 100, 0)}%</td>${contrib}</tr>`;
     }).join("");
     const html = `<div class="pp">
       <h4>Miejsce ${ev.ranks[i]} <span class="of">z ${fmt(ev.ranks.length)}</span></h4>

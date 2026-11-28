@@ -119,6 +119,8 @@ zapisuje się do pliku JSON i wczytuje z powrotem. Ten sam format przyjmuje `hea
   [zasadami użycia](https://operations.osmfoundation.org/policies/nominatim/).
 - **Podkład mapy** to kafelki OpenStreetMap (online).
 - **Własne dane** w GeoJSON lub CSV (WGS84). Są zapisywane lokalnie w `.heatflow/datasets/`.
+- **Landsat 8/9** (opcjonalnie, `heatflow import-lst`): katalog STAC i pliki COG z Microsoft Planetary
+  Computer; pobierane są tylko okna regionu. Szczegóły w [lst.md](lst.md).
 
 Dane © współtwórcy OpenStreetMap, licencja ODbL.
 
@@ -126,7 +128,8 @@ Dane © współtwórcy OpenStreetMap, licencja ODbL.
 
 ```
 heatflow/   pakiet: geo (siatka), region (lokalne dane OSM), osm (Overpass), features, criteria,
-            network (odl. piesza), weights, mcda, analysis, server (Flask API), cli
+            network (odl. piesza), weights, mcda, analysis, server (Flask API), cli,
+            lst (odczyt warstwy temperatury), lst_import (kompozyt z Landsata)
 web/        interfejs (Leaflet, bez kroku budowania)
 data/       katalog warstw OSM (catalog.json)
 examples/   scenariusze (stacje ładowania EV – Szczecin)

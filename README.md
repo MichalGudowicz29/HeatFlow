@@ -59,6 +59,7 @@ Każdy przykład to gotowy scenariusz z [`examples/`](examples/), który otwiera
 - **Czytelna mapa**: nazwy ulic i osiedli są widoczne nad kolorami oceny, a paletę można zmienić jednym kliknięciem.
 - **Ranking pod ręką**: 10 najlepszych miejsc jest od razu pod legendą, a skalę można przełączyć między wynikiem metody a pozycją w rankingu.
 - **Pomijanie terenów** takich jak woda, lasy czy cmentarze.
+- **Temperatura powierzchni latem** z satelitów Landsat 8/9 jako kryterium: które miejsca nagrzewają się bardziej od typowego miejsca w mieście ([opis i ograniczenia](docs/lst.md)).
 - **Eksport** do GeoJSON, CSV i PNG oraz zapis całej analizy do pliku, żeby wrócić do niej później.
 - **Działa lokalnie**: dane Szczecina z OpenStreetMap są na Twoim komputerze, analiza całego miasta trwa kilka–kilkanaście sekund.
 
@@ -70,6 +71,7 @@ Każdy przykład to gotowy scenariusz z [`examples/`](examples/), który otwiera
 
 - [Instrukcja obsługi krok po kroku](docs/instrukcja.md), ze zrzutami ekranu
 - [Metodyka i szczegóły techniczne](docs/metodyka.md): jak liczone są odległości, wagi i oceny
+- [Temperatura powierzchni z Landsata](docs/lst.md): skąd dane, jak są liczone i sprawdzone
 
 ## Autorzy
 
@@ -92,9 +94,10 @@ git clone https://github.com/MichalGudowicz29/HeatFlow.git
 cd HeatFlow
 uv sync --extra importer
 uv run heatflow import-region   # jednorazowo: dane Szczecina z OpenStreetMap (ok. 100 MB, ok. 1 min)
+uv sync --extra importer --extra eo && uv run heatflow import-lst   # opcjonalnie: temperatura z Landsata (ok. 1–2 min)
 uv run heatflow serve --port 5050   # otwórz http://127.0.0.1:5050
 ```
 
 Gotowe przykłady są w pierwszym kroku aplikacji (przyciski **Przykład: …**). Własne analizy zapisuje się i otwiera przyciskami **Zapisz** i **Wczytaj**.
 
-<sub>Kod na licencji [MIT](LICENSE). Dane mapy © współtwórcy OpenStreetMap, licencja ODbL. Podkład mapy: Esri Light Gray Canvas.</sub>
+<sub>Kod na licencji [MIT](LICENSE). Dane mapy © współtwórcy OpenStreetMap, licencja ODbL. Dane Landsat: USGS (domena publiczna). Podkład mapy: Esri Light Gray Canvas.</sub>
