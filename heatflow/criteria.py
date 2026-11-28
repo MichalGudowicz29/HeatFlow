@@ -15,7 +15,7 @@ CATALOG_PATH = Path(__file__).resolve().parent.parent / "data" / "catalog.json"
 if not CATALOG_PATH.exists():  # instalacja jako pakiet
     CATALOG_PATH = Path(__file__).resolve().parent / "data" / "catalog.json"
 
-METHODS = ("distance", "count")
+METHODS = ("distance", "count", "raster")  # raster: wartość warstwy w punkcie (LST)
 DIRECTIONS = ("benefit", "cost")
 METRICS = ("euclidean", "walking")
 DEFAULT_RADIUS = 500.0
@@ -50,15 +50,21 @@ class Criterion:
 
     @property
     def unit(self) -> str:
-        return "m" if self.method == "distance" else "szt."
+        return {"distance": "m", "count": "szt.", "raster": "°C"}[self.method]
 
     def fetch_buffer(self) -> float:
+        if self.method == "raster":
+            return 0.0
         if self.method == "count":
             return self.radius
         return self.max_distance
 
     def describe(self) -> str:
         src = self.source
+        if src["type"] == "lst":
+            kier = "chłodniej = lepiej" if self.direction == "cost" else "cieplej = lepiej"
+            return ("Landsat 8/9: temperatura powierzchni w typowe letnie przedpołudnie, "
+                    f"mediana pikseli 30 m wokół punktu; {kier}")
         if src["type"] == "osm":
             vals = src.get("values")
             tag = f'{src["key"]}={"|".join(vals)}' if vals else f'{src["key"]}=*'
@@ -87,7 +93,10 @@ def parse_criterion(d: dict, index: int, default_max_distance: float = DEFAULT_M
     if not isinstance(d, dict):
         raise CriterionError(f"Kryterium nr {index + 1}: niepoprawna definicja.")
     name = str(d.get("name") or "").strip() or f"Kryterium {index + 1}"
-    method = d.get("method", "distance")
+    src = d.get("source") or {}
+    method = "raster" if src.get("type") == "lst" else d.get("method", "distance")
+    if method == "raster" and src.get("type") != "lst":
+        raise CriterionError(f"„{name}”: wartość z rastra dostępna jest tylko dla temperatury powierzchni (LST).")
     # domyślny kierunek jak w interfejsie: liczność – więcej = lepiej, odległość – bliżej = lepiej
     direction = d.get("direction") or ("benefit" if method == "count" else "cost")
     metric = d.get("metric", "euclidean") if method == "distance" else "euclidean"
@@ -97,8 +106,9 @@ def parse_criterion(d: dict, index: int, default_max_distance: float = DEFAULT_M
         raise CriterionError(f"„{name}”: nieznany kierunek {direction!r}.")
     if metric not in METRICS:
         raise CriterionError(f"„{name}”: nieznana metryka odległości {metric!r}.")
-    src = d.get("source") or {}
-    if src.get("type") == "osm":
+    if src.get("type") == "lst":
+        source = {"type": "lst"}
+    elif src.get("type") == "osm":
         key = str(src.get("key") or "").strip()
         if not key:
             raise CriterionError(f"„{name}”: brak klucza tagu OSM.")
@@ -119,7 +129,7 @@ def parse_criterion(d: dict, index: int, default_max_distance: float = DEFAULT_M
             raise CriterionError(f"„{name}”: brak wskazanego pliku z danymi.")
         source = {"type": "dataset", "dataset_id": str(src["dataset_id"]), "name": src.get("name")}
     else:
-        raise CriterionError(f"„{name}”: źródło danych musi być tagiem OSM albo wgranym plikiem.")
+        raise CriterionError(f"„{name}”: źródło danych musi być tagiem OSM, wgranym plikiem albo LST.")
     try:
         radius = float(d.get("radius") or DEFAULT_RADIUS)
         max_distance = float(d.get("max_distance") or default_max_distance)

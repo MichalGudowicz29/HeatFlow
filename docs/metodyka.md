@@ -5,11 +5,16 @@
 Interfejs prowadzi przez sześć etapów opisanych w projekcie.
 
 1. **Problem decyzyjny.** Nazwa i cel analizy.
-2. **Kryteria i wagi.** Kryteria z katalogu OpenStreetMap (76 warstw w 9 grupach), dowolny własny tag
-   OSM albo wgrany plik GeoJSON/CSV. Dla każdego kryterium wybierasz:
+2. **Kryteria i wagi.** Kryteria GIS — z katalogu OpenStreetMap (76 warstw w 9 grupach), dowolny
+   własny tag OSM albo wgrany plik GeoJSON/CSV — oraz opcjonalne kryterium satelitarne
+   (**Temperatura powierzchni latem** z Landsata 8/9, po uruchomieniu `heatflow import-lst`).
+   Dla kryteriów GIS wybierasz:
    - pomiar: odległość do najbliższego obiektu (w linii prostej albo pieszo po sieci dróg) lub liczbę
      obiektów w promieniu α,
    - kierunek preferencji: więcej/dalej = lepiej albo mniej/bliżej = lepiej.
+
+   Dla temperatury powierzchni wartością jest odczyt z rastra [°C], a kierunkiem preferencji
+   chłodniej = lepiej albo cieplej = lepiej (szczegóły w [lst.md](lst.md)).
 
    Kryterium może obejmować wszystkie obiekty danego rodzaju (np. wszystkie uczelnie) albo tylko
    wskazane z nazwy (np. kampusy ZUT). Obiekty o tej samej nazwie wybiera się razem.
@@ -117,8 +122,11 @@ zapisuje się do pliku JSON i wczytuje z powrotem. Ten sam format przyjmuje `hea
 - **Wyszukiwarka** przeszukuje lokalnie osiedla, ulice i obiekty miasta. Bez regionu korzysta
   z Nominatim (wyszukiwanie po Enterze, maks. 1 zapytanie na sekundę), zgodnie z
   [zasadami użycia](https://operations.osmfoundation.org/policies/nominatim/).
-- **Podkład mapy** to kafelki OpenStreetMap (online).
+- **Podkład mapy** to kafelki Esri Light Gray Canvas (online: warstwa bazowa pod mapą ocen
+  oraz warstwa etykiet ulic i osiedli nad mapą ocen).
 - **Własne dane** w GeoJSON lub CSV (WGS84). Są zapisywane lokalnie w `.heatflow/datasets/`.
+- **Landsat 8/9** (opcjonalnie, `heatflow import-lst`): katalog STAC i pliki COG z Microsoft Planetary
+  Computer; pobierane są tylko okna regionu. Szczegóły w [lst.md](lst.md).
 
 Dane © współtwórcy OpenStreetMap, licencja ODbL.
 
@@ -126,9 +134,10 @@ Dane © współtwórcy OpenStreetMap, licencja ODbL.
 
 ```
 heatflow/   pakiet: geo (siatka), region (lokalne dane OSM), osm (Overpass), features, criteria,
-            network (odl. piesza), weights, mcda, analysis, server (Flask API), cli
+            network (odl. piesza), weights, mcda, analysis, server (Flask API), cli,
+            lst (odczyt warstwy temperatury), lst_import (kompozyt z Landsata)
 web/        interfejs (Leaflet, bez kroku budowania)
 data/       katalog warstw OSM (catalog.json)
-examples/   scenariusze (stacje ładowania EV – Szczecin)
+examples/   gotowe scenariusze dla Szczecina (EV, rower miejski, plac zabaw, mieszkanie, zieleń + satelita)
 tests/      testy na danych syntetycznych
 ```

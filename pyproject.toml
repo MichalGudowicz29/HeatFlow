@@ -1,6 +1,6 @@
 [project]
 name = "heatflow"
-version = "2.1.0"
+version = "2.2.0"
 description = "HeatFlow – wielokryterialne mapy preferencji przestrzennych na danych GIS (OSM + własne dane, MCDA)"
 readme = "README.md"
 license = "MIT"
@@ -19,6 +19,13 @@ dependencies = [
 dev = ["pytest>=8"]
 importer = [
     "osmium>=4.3.2",
+]
+# temperatura powierzchni z Landsata: import (`heatflow import-lst`) i odczyt warstwy
+eo = [
+    "pyproj>=3.6",
+    "rasterio>=1.3",
+    "pystac-client>=0.7",
+    "planetary-computer>=1.0",
 ]
 
 [project.scripts]

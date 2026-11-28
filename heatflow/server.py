@@ -15,7 +15,7 @@ from pathlib import Path
 import requests
 from flask import Flask, Response, jsonify, request, send_from_directory
 
-from . import storage
+from . import lst, storage
 from .analysis import Analysis, AnalysisError, describe_options, grid_preview
 from .criteria import CriterionError, load_catalog
 from .features import DatasetError
@@ -32,7 +32,7 @@ if not WEB_DIR.exists():
 EXAMPLES_DIR = Path(__file__).resolve().parent.parent / "examples"
 
 USER_ERRORS = (AnalysisError, CriterionError, GeoError, MCDAError, WeightsError, DatasetError,
-               OverpassError, NetworkError)
+               OverpassError, NetworkError, lst.LstError)
 MAX_JOBS = 20
 NOMINATIM_URL = "https://nominatim.openstreetmap.org/search"
 
@@ -134,7 +134,7 @@ def create_app(client=None) -> Flask:
     @app.get("/api/region")
     def get_region():
         r = active_region()
-        return jsonify(r.info() if r else None)
+        return jsonify({**r.info(), "lst": lst.summary(r.path)} if r else None)
 
     @app.post("/api/weights/rancom")
     def post_rancom():

@@ -69,6 +69,11 @@
             <button class="btn btn--secondary btn--sm" id="btnAddCriterion" type="button">Dodaj kryterium</button>
           </div>
           <div class="picker" id="picker" hidden>
+            <div class="picker-kind" role="radiogroup" aria-label="Rodzaj danych">
+              <button type="button" role="radio" class="active" aria-checked="true" data-kind="gis">Dane GIS</button>
+              <button type="button" role="radio" aria-checked="false" data-kind="sat">Dane satelitarne</button>
+            </div>
+            <div data-kind-pane="gis">
             <div class="picker-tabs" role="tablist" aria-label="Źródło kryterium">
               <button type="button" role="tab" class="active" aria-selected="true" data-tab="catalog">Katalog OSM</button>
               <button type="button" role="tab" aria-selected="false" data-tab="custom">Własny tag</button>
@@ -96,6 +101,10 @@
                 <span>Wybierz plik…</span>
               </label>
               <div id="datasetList" class="datasets"></div>
+            </div>
+            </div>
+            <div data-kind-pane="sat" hidden>
+              <div class="catalog" id="satList"></div>
             </div>
           </div>
 
@@ -268,7 +277,7 @@
           </div>
         </details>
 
-        <details class="block">
+        <details class="block" id="layersBox">
           <summary><span>Obiekty źródłowe</span><svg class="chev" aria-hidden="true"><use href="#i-chev"/></svg></summary>
           <div class="layers" id="layerToggles"></div>
         </details>

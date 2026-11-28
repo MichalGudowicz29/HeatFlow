@@ -147,11 +147,13 @@
   function addCriterion(def) {
     const maxN = state.options?.limits?.max_criteria || 15;
     if (state.criteria.length >= maxN) { alert(`Maksymalnie ${maxN} kryteriów.`); return; }
+    const isLst = def.source && def.source.type === "lst";
+    const method = isLst ? "raster" : (def.method || "distance");
     const c = {
       uid: "c" + (uidSeq++),
       name: def.name, source: def.source,
-      method: def.method || "distance",
-      direction: def.direction || (def.method === "count" ? "benefit" : "cost"),
+      method,
+      direction: def.direction || (method === "count" ? "benefit" : "cost"),
       metric: def.metric || "euclidean",
       radius: def.radius || 500,
       maxDistance: def.maxDistance || null,  // null = limit z kroku „Punkty analizy”
@@ -166,6 +168,10 @@
   }
 
   function sourceLabel(src) {
+    if (src.type === "lst") {
+      const m = state.region && state.region.lst;
+      return m ? `Landsat 8/9, lato ${m.first_date.slice(0, 4)}–${m.last_date.slice(0, 4)}` : "Landsat 8/9";
+    }
     if (src.type === "dataset") {
       const ds = state.datasets.find((d) => d.id === src.dataset_id);
       return `Plik: ${ds ? ds.name : src.name || src.dataset_id}`;
@@ -190,6 +196,10 @@
         </div>
         <div class="crit-src">${esc(sourceLabel(c.source))}</div>
         <div class="crit-opts">
+          ${c.method === "raster" ? `<div class="dir full" role="radiogroup" aria-label="Kierunek preferencji">
+            <button type="button" data-dir="benefit">Cieplej = lepiej</button>
+            <button type="button" data-dir="cost">Chłodniej = lepiej</button>
+          </div>` : `
           <select data-k="method" aria-label="Sposób pomiaru">
             <option value="distance">${METHOD_LABEL.distance}</option>
             <option value="count">${METHOD_LABEL.count}</option>
@@ -211,16 +221,18 @@
             <button type="button" data-dir="cost">${c.method === "distance" ? "Bliżej = lepiej" : "Mniej = lepiej"}</button>
           </div>
           ${c.source.type === "osm" && state.region ? `<label class="check full scope"><input type="checkbox" data-k="scope"${c.scope === "some" ? " checked" : ""}>
-              Tylko wybrane obiekty</label>` : ""}
+              Tylko wybrane obiekty</label>` : ""}`}
         </div>
         ${c.scope === "some" ? `<div class="objpick">
             <input type="search" placeholder="Szukaj po nazwie" aria-label="Szukaj obiektu: ${esc(c.name)}">
             <div class="objsel"></div>
             <div class="objlist" aria-live="polite"></div>
           </div>` : ""}`;
-      $("[data-k=method]", el).value = c.method;
-      if (c.method === "distance") $("[data-k=metric]", el).value = c.metric;
-      else $("[data-k=radius]", el).value = String(c.radius);
+      if (c.method !== "raster") {
+        $("[data-k=method]", el).value = c.method;
+        if (c.method === "distance") $("[data-k=metric]", el).value = c.metric;
+        else $("[data-k=radius]", el).value = String(c.radius);
+      }
       $$(".dir button", el).forEach((b) => {
         b.classList.toggle("active", b.dataset.dir === c.direction);
         b.setAttribute("aria-pressed", b.dataset.dir === c.direction);
@@ -232,7 +244,8 @@
         normalizeRanks();
         renderCriteria(); renderWeights(); renderCatalog(); onDataChanged();
       });
-      $("[data-k=method]", el).addEventListener("change", (e) => {
+      const meth = $("[data-k=method]", el);
+      if (meth) meth.addEventListener("change", (e) => {
         c.method = e.target.value;
         c.direction = c.method === "count" ? "benefit" : "cost";
         renderCriteria(); onDataChanged();
@@ -319,6 +332,10 @@
     $$(".picker-tabs button").forEach((x) => { x.classList.toggle("active", x === b); x.setAttribute("aria-selected", x === b); });
     $$(".picker-pane").forEach((p) => { p.hidden = p.dataset.pane !== b.dataset.tab; });
   }));
+  $$(".picker-kind button").forEach((b) => b.addEventListener("click", () => {
+    $$(".picker-kind button").forEach((x) => { x.classList.toggle("active", x === b); x.setAttribute("aria-checked", x === b); });
+    $$("[data-kind-pane]").forEach((p) => { p.hidden = p.dataset.kindPane !== b.dataset.kind; });
+  }));
   $("#catalogSearch").addEventListener("input", () => renderCatalog());
 
   function renderCatalog() {
@@ -348,6 +365,30 @@
       });
     });
     if (!box.children.length) box.innerHTML = '<p class="hint">Brak wyników. Dodaj obiekt jako własny tag OSM.</p>';
+    renderSatellite(used);
+  }
+
+  // dane satelitarne: osobna grupa w wyborze kryteriów (rastry liczone raz dla regionu)
+  function renderSatellite(used) {
+    const box = $("#satList");
+    const lst = state.region && state.region.lst;
+    if (!lst) {
+      box.innerHTML = state.region
+        ? '<p class="hint">Brak warstwy satelitarnej dla regionu.</p>'
+        : '<p class="hint">Brak danych satelitarnych.</p>';
+      return;
+    }
+    const years = `${lst.first_date.slice(0, 4)}–${lst.last_date.slice(0, 4)}`;
+    const hasLst = state.criteria.some((c) => c.source && c.source.type === "lst");
+    box.innerHTML = `<h4>Temperatura</h4>
+      <button type="button"${hasLst ? " disabled" : ""}>
+        <span>Temperatura powierzchni latem</span>
+        <small>Landsat 8/9 · ${years}</small>
+      </button>`;
+    $("button", box).addEventListener("click", () => addCriterion({
+      name: "Temperatura powierzchni latem", catalogId: "lst_summer", source: { type: "lst" },
+      method: "raster", direction: "cost",
+    }));
   }
 
   $("#btnAddCustom").addEventListener("click", () => {
@@ -489,8 +530,7 @@
       const rows = res.matrix.map((r, i) => `<tr><th title="${esc(state.criteria[i].name)}"><span class="sw" style="--c:${state.criteria[i].color}"></span></th>${
         r.map((v, j) => `<td class="${i === j ? "diag" : ""}">${v === 0.5 ? "½" : fmt(v)}</td>`).join("")}<td class="scw">${fmt(res.scw[i], 1)}</td></tr>`).join("");
       html += `<details class="mac"><summary>Macierz porównań MAC i sumy SCW</summary>
-        <table><thead><tr><th></th>${head}<th>SCW</th></tr></thead><tbody>${rows}</tbody></table>
-        <p class="hint">Wiersz = kryterium, 1 – ważniejsze od kryterium w kolumnie, ½ – równie ważne, 0 – mniej ważne. Waga = SCW / ΣSCW (pymcdm RANCOM).</p></details>`;
+        <table><thead><tr><th></th>${head}<th>SCW</th></tr></thead><tbody>${rows}</tbody></table></details>`;
       if (res.inconsistent_triads > 0) {
         html += `<p class="hint">Niespójne trójki odpowiedzi: ${res.inconsistent_triads} z ${res.n_triads}. RANCOM uwzględnia je w wagach; jeśli to pomyłka, popraw odpowiedzi.</p>`;
       }
@@ -1237,7 +1277,11 @@
   }
   $("#showTop").addEventListener("change", () => state.evaluation && renderTop(state.evaluation));
 
-  function fmtVal(rc, v) {
+  function fmtVal(rc, v, i) {
+    if (rc.method === "raster") {
+      const miss = (state.result.missing || {})[rc.id];
+      return miss && miss.includes(i) ? `≈ ${fmt(v, 1)} °C` : `${fmt(v, 1)} °C`;
+    }
     if (rc.method === "count") return `${fmt(v)} szt.`;
     const capped = v >= rc.max_distance - 1e-6;
     return `${capped ? "≥ " : ""}${fmt(v)} m`;
@@ -1247,6 +1291,7 @@
     const res = state.result, box = $("#layerToggles");
     box.innerHTML = "";
     res.criteria.forEach((rc) => {
+      if (rc.method === "raster") return;
       const c = critById(rc.id);
       const pts = res.previews[rc.id] || [];
       const lab = document.createElement("label");
@@ -1265,6 +1310,7 @@
       });
       box.appendChild(lab);
     });
+    $("#layersBox").hidden = !box.children.length;
   }
 
   // ------------------------------------------------------------------ klik na mapie
@@ -1292,13 +1338,12 @@
         // pełna ścieżka = najgorsza wartość w obszarze; wypełnienie od lewej
         contrib = `<td class="loss"><span class="track" role="img" aria-label="Strata ${fmt(frac * 100, 0)}%" title="${fmt(v, 4)}"><span style="--c:${c ? c.color : "#777"};width:${(frac * 100).toFixed(1)}%"></span></span></td>`;
       } else if (ev.contributions) contrib = "<td></td>";
-      return `<tr><td><span class="sw" style="--c:${c ? c.color : "#777"}"></span>${esc(rc.name)}</td><td class="n">${fmtVal(rc, res.values[j][i])}</td><td class="n">${fmt(w * 100, 0)}%</td>${contrib}</tr>`;
+      return `<tr><td><span class="sw" style="--c:${c ? c.color : "#777"}"></span>${esc(rc.name)}</td><td class="n">${fmtVal(rc, res.values[j][i], i)}</td><td class="n">${fmt(w * 100, 0)}%</td>${contrib}</tr>`;
     }).join("");
     const html = `<div class="pp">
       <h4>Miejsce ${ev.ranks[i]} <span class="of">z ${fmt(ev.ranks.length)}</span></h4>
       <div class="meta">${esc(ev.method.name)} <b>${fmt(ev.scores[i], d)}</b> (${ev.method.lower_is_better ? "mniej = lepiej" : "więcej = lepiej"})<br>${fmt(idx.lat[i], 5)}, ${fmt(idx.lon[i], 5)}</div>
-      <table><thead><tr><th>Kryterium</th><th class="n">Wartość</th><th class="n">Waga</th>${ev.contributions ? '<th class="loss">Strata</th>' : ""}</tr></thead><tbody>${rows}</tbody></table>
-      ${ev.contributions ? '<div class="note">Strata: jak daleko punkt jest od najlepszej wartości kryterium w obszarze (pełny pasek = najgorsza wartość). Suma ważonych strat to wynik SPOTIS.</div>' : ""}
+      <table><thead><tr><th>Kryterium</th><th class="n">Wartość</th><th class="n">Waga</th>${ev.contributions ? '<th class="loss" title="Odległość od najlepszej wartości w obszarze">Strata</th>' : ""}</tr></thead><tbody>${rows}</tbody></table>
     </div>`;
     const wide = window.innerWidth > 820, panelOpen = !$("#results").hidden && !$("#results").classList.contains("collapsed");
     L.popup({ maxWidth: 380, minWidth: 300, autoPanPaddingTopLeft: [20, 70], autoPanPaddingBottomRight: [wide && panelOpen ? $("#results").offsetWidth + 36 : 20, 20] }).setLatLng([idx.lat[i], idx.lon[i]]).setContent(html).openOn(map);
